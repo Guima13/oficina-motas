@@ -1,0 +1,20 @@
+{
+  "name": "marcacoes-service",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch --env-file=.env src/server.js"
+  },
+  "dependencies": {
+    "express": "5.3.0",
+    "mongoose": "9.12.2",
+    "pino": "^9.6.0",
+    "pino-http": "^10.4.0",
+    "jsonwebtoken": "^9.0.2",
+    "swagger-ui-express": "^5.0.1",
+    "yaml": "^2.7.0",
+    "amqplib": "^0.10.5"
+  }
+}

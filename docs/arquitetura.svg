@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 560" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker>
+  </defs>
+  <rect width="940" height="560" fill="#fff"/>
+  <!-- clients -->
+  <rect x="320" y="12" width="300" height="46" rx="8" fill="#f1f5f9" stroke="#475569"/>
+  <text x="470" y="32" text-anchor="middle" font-size="14" font-weight="bold">Clientes</text>
+  <text x="470" y="49" text-anchor="middle" font-size="11">App web / mobile · Postman · Swagger UI</text>
+  <line x1="470" y1="58" x2="470" y2="92" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="478" y="80" font-size="10" fill="#333">HTTPS · REST + GraphQL · JWT</text>
+  <!-- gateway -->
+  <rect x="245" y="94" width="450" height="52" rx="8" fill="#dbeafe" stroke="#1d4ed8"/>
+  <text x="470" y="116" text-anchor="middle" font-size="14" font-weight="bold">API Gateway — NGINX (2 réplicas)</text>
+  <text x="470" y="134" text-anchor="middle" font-size="11">Ponto único de entrada · encaminhamento por caminho · balanceamento · health checks</text>
+  <!-- gateway to services -->
+  <g stroke="#333" stroke-width="1.3" marker-end="url(#a)" fill="none">
+    <path d="M300,146 L95,228"/><path d="M400,146 L280,228"/><path d="M470,146 L470,228"/><path d="M540,146 L660,228"/><path d="M640,146 L845,228"/>
+  </g>
+  <!-- services -->
+  <g font-size="11" text-anchor="middle">
+    <rect x="20" y="230" width="150" height="74" rx="8" fill="#dcfce7" stroke="#15803d"/>
+    <text x="95" y="252" font-size="13" font-weight="bold">auth-service</text><text x="95" y="270">Registo · login · JWT</text><text x="95" y="286" fill="#555">Node.js + Express</text>
+
+    <rect x="205" y="230" width="150" height="74" rx="8" fill="#dcfce7" stroke="#15803d"/>
+    <text x="280" y="252" font-size="13" font-weight="bold">motas-service</text><text x="280" y="270">Motas · histórico</text><text x="280" y="286" fill="#555">Node.js + Express</text><text x="280" y="299" fill="#7c3aed" font-weight="bold">REST + GraphQL</text>
+
+    <rect x="395" y="230" width="150" height="74" rx="8" fill="#dcfce7" stroke="#15803d"/>
+    <text x="470" y="252" font-size="13" font-weight="bold">marcacoes-service</text><text x="470" y="270">Revisões · reparações</text><text x="470" y="286" fill="#555">Node.js + Express</text>
+
+    <rect x="585" y="230" width="150" height="74" rx="8" fill="#fef3c7" stroke="#b45309"/>
+    <text x="660" y="252" font-size="13" font-weight="bold">oficina-service</text><text x="660" y="270">Orçamentos · peças · stock</text><text x="660" y="286" fill="#555">Python + FastAPI</text>
+
+    <rect x="770" y="230" width="150" height="74" rx="8" fill="#dcfce7" stroke="#15803d"/>
+    <text x="845" y="252" font-size="13" font-weight="bold">notificacoes-service</text><text x="845" y="270">Avisos ao cliente</text><text x="845" y="286" fill="#555">Node.js + Express</text>
+  </g>
+  <!-- sync deps between services -->
+  <g stroke="#333" stroke-width="1.3" fill="none">
+    <path d="M355,258 L393,258" marker-end="url(#a)"/>
+    <path d="M395,280 L357,280" marker-end="url(#a)"/>
+    <path d="M585,267 L547,267" marker-end="url(#a)"/>
+  </g>
+  <!-- databases -->
+  <g font-size="11" text-anchor="middle">
+    <g transform="translate(95,340)"><ellipse cx="0" cy="0" rx="48" ry="9" fill="#e2e8f0" stroke="#334155"/><path d="M-48,0 v30 a48,9 0 0 0 96,0 v-30" fill="#e2e8f0" stroke="#334155"/><text y="26">MongoDB</text></g>
+    <g transform="translate(280,340)"><ellipse cx="0" cy="0" rx="48" ry="9" fill="#e2e8f0" stroke="#334155"/><path d="M-48,0 v30 a48,9 0 0 0 96,0 v-30" fill="#e2e8f0" stroke="#334155"/><text y="26">MongoDB</text></g>
+    <g transform="translate(470,340)"><ellipse cx="0" cy="0" rx="48" ry="9" fill="#e2e8f0" stroke="#334155"/><path d="M-48,0 v30 a48,9 0 0 0 96,0 v-30" fill="#e2e8f0" stroke="#334155"/><text y="26">MongoDB</text></g>
+    <g transform="translate(660,340)"><ellipse cx="0" cy="0" rx="48" ry="9" fill="#fde68a" stroke="#92400e"/><path d="M-48,0 v30 a48,9 0 0 0 96,0 v-30" fill="#fde68a" stroke="#92400e"/><text y="26">PostgreSQL</text></g>
+    <g transform="translate(845,340)"><ellipse cx="0" cy="0" rx="48" ry="9" fill="#e2e8f0" stroke="#334155"/><path d="M-48,0 v30 a48,9 0 0 0 96,0 v-30" fill="#e2e8f0" stroke="#334155"/><text y="26">MongoDB</text></g>
+  </g>
+  <g stroke="#334155" stroke-width="1.2"><line x1="95" y1="304" x2="95" y2="331"/><line x1="280" y1="304" x2="280" y2="331"/><line x1="470" y1="304" x2="470" y2="331"/><line x1="660" y1="304" x2="660" y2="331"/><line x1="845" y1="304" x2="845" y2="331"/></g>
+  <!-- graphql aggregation motas -> oficina -->
+  <path d="M325,304 C335,445 605,445 615,304" stroke="#7c3aed" stroke-width="1.3" fill="none" stroke-dasharray="5,3" marker-end="url(#a)"/>
+  <text x="470" y="427" text-anchor="middle" font-size="10" fill="#7c3aed">GraphQL “ficha da mota”: junta motas + marcações + orçamentos (HTTP)</text>
+  <!-- rabbitmq -->
+  <rect x="395" y="450" width="525" height="44" rx="8" fill="#ffedd5" stroke="#c2410c"/>
+  <text x="657" y="469" text-anchor="middle" font-size="13" font-weight="bold">RabbitMQ — eventos assíncronos</text>
+  <text x="657" y="486" text-anchor="middle" font-size="10">marcacao.criada · marcacao.concluida · orcamento.criado · stock.baixo</text>
+  <g stroke="#c2410c" stroke-width="1.3" fill="none" stroke-dasharray="4,3">
+    <path d="M510,304 L510,448" marker-end="url(#b)"/>
+    <path d="M722,304 L722,448" marker-end="url(#b)"/>
+    <path d="M908,448 L908,306" marker-end="url(#b)"/>
+  </g>
+  <text x="516" y="445" font-size="10" fill="#c2410c">publica</text>
+  <text x="728" y="445" font-size="10" fill="#c2410c">publica</text>
+  <text x="855" y="445" font-size="10" fill="#c2410c">consome</text>
+  <!-- legend -->
+  <g font-size="10">
+    <line x1="20" y1="455" x2="50" y2="455" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/><text x="56" y="459">Pedido síncrono HTTP (REST)</text>
+    <line x1="20" y1="473" x2="50" y2="473" stroke="#7c3aed" stroke-dasharray="5,3" stroke-width="1.3" marker-end="url(#a)"/><text x="56" y="477">Agregação GraphQL</text>
+    <line x1="20" y1="491" x2="50" y2="491" stroke="#c2410c" stroke-dasharray="4,3" stroke-width="1.3" marker-end="url(#b)"/><text x="56" y="495">Evento assíncrono</text>
+    <text x="20" y="515" fill="#555">Todos os serviços validam o JWT localmente; cada um tem a sua própria base de dados.</text>
+    <text x="20" y="531" fill="#555">Execução em contentores Docker; orquestração e escala com Docker Swarm (2+ réplicas por serviço).</text>
+  </g>
+</svg>

@@ -1,0 +1,12 @@
+openapi: 3.0.3
+info:
+  title: auth-service
+  version: 0.1.0
+  description: Registo, login (JWT) e gestão de utilizadores (cliente, mecânico, admin)
+paths:
+  /health:
+    get:
+      summary: Estado do serviço
+      responses:
+        "200": { description: Serviço disponível }
+        "503": { description: Base de dados indisponível }

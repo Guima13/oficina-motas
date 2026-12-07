@@ -1,0 +1,12 @@
+openapi: 3.0.3
+info:
+  title: notificacoes-service
+  version: 0.1.0
+  description: Consome eventos do RabbitMQ e regista/envia notificações
+paths:
+  /health:
+    get:
+      summary: Estado do serviço
+      responses:
+        "200": { description: Serviço disponível }
+        "503": { description: Base de dados indisponível }

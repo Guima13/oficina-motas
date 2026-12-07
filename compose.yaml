@@ -1,0 +1,139 @@
+# Oficina de Motas — microserviços
+# Desenvolvimento:  docker compose up --build -d
+# Swarm:            docker swarm init && docker stack deploy -c compose.yaml oficina
+#                   (no Swarm, construir e publicar as imagens antes do deploy)
+services:
+  gateway:
+    build: ./gateway
+    ports: ["8080:80"]
+    depends_on: [auth-service, motas-service, marcacoes-service, oficina-service, notificacoes-service]
+    deploy:
+      replicas: 2
+    networks: [backend]
+
+  auth-service:
+    build: ./services/auth-service
+    env_file: ./services/auth-service/.env.example
+    depends_on:
+      mongo-auth:
+        condition: service_healthy
+    deploy:
+      replicas: 2
+      restart_policy: { condition: on-failure }
+    networks: [backend]
+
+  mongo-auth:
+    image: mongo:8
+    volumes: [mongo-auth-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      retries: 5
+    networks: [backend]
+
+  motas-service:
+    build: ./services/motas-service
+    env_file: ./services/motas-service/.env.example
+    depends_on:
+      mongo-motas:
+        condition: service_healthy
+    deploy:
+      replicas: 2
+      restart_policy: { condition: on-failure }
+    networks: [backend]
+
+  mongo-motas:
+    image: mongo:8
+    volumes: [mongo-motas-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      retries: 5
+    networks: [backend]
+
+  marcacoes-service:
+    build: ./services/marcacoes-service
+    env_file: ./services/marcacoes-service/.env.example
+    depends_on:
+      mongo-marcacoes:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    deploy:
+      replicas: 2
+      restart_policy: { condition: on-failure }
+    networks: [backend]
+
+  mongo-marcacoes:
+    image: mongo:8
+    volumes: [mongo-marcacoes-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      retries: 5
+    networks: [backend]
+
+  notificacoes-service:
+    build: ./services/notificacoes-service
+    env_file: ./services/notificacoes-service/.env.example
+    depends_on:
+      mongo-notificacoes:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    deploy:
+      replicas: 2
+      restart_policy: { condition: on-failure }
+    networks: [backend]
+
+  mongo-notificacoes:
+    image: mongo:8
+    volumes: [mongo-notificacoes-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      retries: 5
+    networks: [backend]
+
+  oficina-service:
+    build: ./services/oficina-service
+    env_file: ./services/oficina-service/.env.example
+    depends_on:
+      postgres-oficina:
+        condition: service_healthy
+    deploy:
+      replicas: 2
+      restart_policy: { condition: on-failure }
+    networks: [backend]
+
+  postgres-oficina:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: oficina
+      POSTGRES_PASSWORD: oficina
+      POSTGRES_DB: oficina
+    volumes: [postgres-oficina-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oficina"]
+      interval: 10s
+      retries: 5
+    networks: [backend]
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    ports: ["15672:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 5
+    networks: [backend]
+
+networks:
+  backend:
+
+volumes:
+  mongo-auth-data:
+  mongo-motas-data:
+  mongo-marcacoes-data:
+  mongo-notificacoes-data:
+  postgres-oficina-data:

@@ -1,0 +1,12 @@
+openapi: 3.0.3
+info:
+  title: motas-service
+  version: 0.1.0
+  description: Motas dos clientes e histórico; expõe também a API GraphQL (ficha da mota)
+paths:
+  /health:
+    get:
+      summary: Estado do serviço
+      responses:
+        "200": { description: Serviço disponível }
+        "503": { description: Base de dados indisponível }

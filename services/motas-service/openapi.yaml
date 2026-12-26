@@ -1,12 +1,210 @@
 openapi: 3.0.3
 info:
   title: motas-service
-  version: 0.1.0
-  description: Motas dos clientes e histórico; expõe também a API GraphQL (ficha da mota)
+  version: 1.0.0
+  description: Motas dos clientes e histórico. A API GraphQL (ficha da mota) está em /graphql.
+servers:
+  - url: /api/motas
+security:
+  - bearerAuth: []
 paths:
+  /:
+    get:
+      summary: Listar motas (o cliente vê só as suas)
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Mota" } }
+        "401": { $ref: "#/components/responses/Erro401" }
+    post:
+      summary: Registar mota
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MotaDados" }
+      responses:
+        "201":
+          description: Criado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Mota" }
+        "422": { $ref: "#/components/responses/Erro422" }
+        "401": { $ref: "#/components/responses/Erro401" }
+        "409": { $ref: "#/components/responses/Erro409" }
+  /{id}:
+    get:
+      summary: Ver mota
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, example: "6750a1b2c3d4e5f607182930" }
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Mota" }
+        "401": { $ref: "#/components/responses/Erro401" }
+        "403": { $ref: "#/components/responses/Erro403" }
+        "404": { $ref: "#/components/responses/Erro404" }
+    put:
+      summary: Substituir os dados da mota
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, example: "6750a1b2c3d4e5f607182930" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MotaDados" }
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Mota" }
+        "422": { $ref: "#/components/responses/Erro422" }
+        "401": { $ref: "#/components/responses/Erro401" }
+        "403": { $ref: "#/components/responses/Erro403" }
+        "404": { $ref: "#/components/responses/Erro404" }
+        "409": { $ref: "#/components/responses/Erro409" }
+    patch:
+      summary: Alterar só alguns dados
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, example: "6750a1b2c3d4e5f607182930" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MotaEditar" }
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Mota" }
+        "422": { $ref: "#/components/responses/Erro422" }
+        "401": { $ref: "#/components/responses/Erro401" }
+        "403": { $ref: "#/components/responses/Erro403" }
+        "404": { $ref: "#/components/responses/Erro404" }
+        "409": { $ref: "#/components/responses/Erro409" }
+    delete:
+      summary: Remover mota
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, example: "6750a1b2c3d4e5f607182930" }
+      responses:
+        "204": { description: Eliminado }
+        "401": { $ref: "#/components/responses/Erro401" }
+        "403": { $ref: "#/components/responses/Erro403" }
+        "404": { $ref: "#/components/responses/Erro404" }
+  /{id}/historico:
+    post:
+      summary: Acrescentar registo ao histórico (mecânico ou admin)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, example: "6750a1b2c3d4e5f607182930" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HistoricoDados" }
+      responses:
+        "201":
+          description: Criado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Mota" }
+        "422": { $ref: "#/components/responses/Erro422" }
+        "401": { $ref: "#/components/responses/Erro401" }
+        "403": { $ref: "#/components/responses/Erro403" }
+        "404": { $ref: "#/components/responses/Erro404" }
   /health:
     get:
-      summary: Estado do serviço
+      summary: Estado do serviço e da base de dados
+      security: []
       responses:
-        "200": { description: Serviço disponível }
+        "200": { description: Disponível }
         "503": { description: Base de dados indisponível }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  responses:
+    Erro422:
+      description: Dados inválidos
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }
+    Erro401:
+      description: Token em falta ou inválido
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }
+    Erro403:
+      description: Sem permissão
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }
+    Erro404:
+      description: Não encontrado
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }
+    Erro409:
+      description: Conflito com o estado atual ou valor repetido
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }
+    Erro503:
+      description: Dependência indisponível
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }
+  schemas:
+    MotaDados:
+      type: object
+      required: [matricula, marca, modelo]
+      properties:
+        matricula: { type: string, example: "AA-12-BB" }
+        marca: { type: string, example: "Honda" }
+        modelo: { type: string, example: "CB500F" }
+        ano: { type: integer, example: 2021 }
+        quilometros: { type: integer, example: 12500 }
+        clienteId: { type: string, description: Só para mecânico ou admin }
+    MotaEditar:
+      type: object
+      properties:
+        matricula: { type: string }
+        marca: { type: string }
+        modelo: { type: string }
+        ano: { type: integer }
+        quilometros: { type: integer, example: 13000 }
+    HistoricoDados:
+      type: object
+      required: [descricao]
+      properties:
+        descricao: { type: string, example: "Mudança de óleo e filtro" }
+        quilometros: { type: integer, example: 13000 }
+    Historico:
+      type: object
+      properties:
+        id: { type: string }
+        data: { type: string, format: date-time, example: "2026-12-28T10:00:00Z" }
+        descricao: { type: string }
+        quilometros: { type: integer }
+        mecanicoId: { type: string }
+    Mota:
+      type: object
+      properties:
+        id: { type: string }
+        clienteId: { type: string }
+        matricula: { type: string }
+        marca: { type: string }
+        modelo: { type: string }
+        ano: { type: integer }
+        quilometros: { type: integer }
+        historico: { type: array, items: { $ref: "#/components/schemas/Historico" } }
+    Erro:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }

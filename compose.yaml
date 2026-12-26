@@ -1,139 +1,97 @@
-# Oficina de Motas — microserviços
-# Desenvolvimento:  docker compose up --build -d
-# Swarm:            docker swarm init && docker stack deploy -c compose.yaml oficina
-#                   (no Swarm, construir e publicar as imagens antes do deploy)
+# Oficina de Motas — ambiente de desenvolvimento, com uma instância de cada componente
+#   docker compose up --build -d
+# A versão com réplicas e alta disponibilidade está em stack.yaml (Docker Swarm).
+x-node: &node
+  restart: unless-stopped
+  depends_on: &espera
+    mongo: { condition: service_healthy }
+    rabbitmq: { condition: service_healthy }
+
 services:
   gateway:
     build: ./gateway
     ports: ["8080:80"]
-    depends_on: [auth-service, motas-service, marcacoes-service, oficina-service, notificacoes-service]
-    deploy:
-      replicas: 2
-    networks: [backend]
+    restart: unless-stopped
 
   auth-service:
+    <<: *node
     build: ./services/auth-service
-    env_file: ./services/auth-service/.env.example
-    depends_on:
-      mongo-auth:
-        condition: service_healthy
-    deploy:
-      replicas: 2
-      restart_policy: { condition: on-failure }
-    networks: [backend]
-
-  mongo-auth:
-    image: mongo:8
-    volumes: [mongo-auth-data:/data/db]
-    healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
-      interval: 10s
-      retries: 5
-    networks: [backend]
+    environment:
+      MONGO_URL: mongodb://mongo:27017/auth?replicaSet=rs0
+      JWT_SECRET: ${JWT_SECRET:-mudar-este-segredo}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@oficina.pt}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin1234}
 
   motas-service:
+    <<: *node
     build: ./services/motas-service
-    env_file: ./services/motas-service/.env.example
-    depends_on:
-      mongo-motas:
-        condition: service_healthy
-    deploy:
-      replicas: 2
-      restart_policy: { condition: on-failure }
-    networks: [backend]
-
-  mongo-motas:
-    image: mongo:8
-    volumes: [mongo-motas-data:/data/db]
-    healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
-      interval: 10s
-      retries: 5
-    networks: [backend]
+    environment:
+      MONGO_URL: mongodb://mongo:27017/motas?replicaSet=rs0
+      JWT_SECRET: ${JWT_SECRET:-mudar-este-segredo}
+      MARCACOES_URL: http://marcacoes-service:3003
+      OFICINA_URL: http://oficina-service:3004
 
   marcacoes-service:
+    <<: *node
     build: ./services/marcacoes-service
-    env_file: ./services/marcacoes-service/.env.example
-    depends_on:
-      mongo-marcacoes:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-    deploy:
-      replicas: 2
-      restart_policy: { condition: on-failure }
-    networks: [backend]
-
-  mongo-marcacoes:
-    image: mongo:8
-    volumes: [mongo-marcacoes-data:/data/db]
-    healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
-      interval: 10s
-      retries: 5
-    networks: [backend]
+    environment:
+      MONGO_URL: mongodb://mongo:27017/marcacoes?replicaSet=rs0
+      JWT_SECRET: ${JWT_SECRET:-mudar-este-segredo}
+      MOTAS_URL: http://motas-service:3002
+      RABBITMQ_URLS: amqp://oficina:oficina@rabbitmq:5672
 
   notificacoes-service:
+    <<: *node
     build: ./services/notificacoes-service
-    env_file: ./services/notificacoes-service/.env.example
-    depends_on:
-      mongo-notificacoes:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-    deploy:
-      replicas: 2
-      restart_policy: { condition: on-failure }
-    networks: [backend]
-
-  mongo-notificacoes:
-    image: mongo:8
-    volumes: [mongo-notificacoes-data:/data/db]
-    healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
-      interval: 10s
-      retries: 5
-    networks: [backend]
+    environment:
+      MONGO_URL: mongodb://mongo:27017/notificacoes?replicaSet=rs0
+      JWT_SECRET: ${JWT_SECRET:-mudar-este-segredo}
+      RABBITMQ_URLS: amqp://oficina:oficina@rabbitmq:5672
 
   oficina-service:
     build: ./services/oficina-service
-    env_file: ./services/oficina-service/.env.example
-    depends_on:
-      postgres-oficina:
-        condition: service_healthy
-    deploy:
-      replicas: 2
-      restart_policy: { condition: on-failure }
-    networks: [backend]
-
-  postgres-oficina:
-    image: postgres:17-alpine
+    restart: unless-stopped
+    depends_on: *espera
     environment:
-      POSTGRES_USER: oficina
-      POSTGRES_PASSWORD: oficina
-      POSTGRES_DB: oficina
-    volumes: [postgres-oficina-data:/var/lib/postgresql/data]
+      MONGO_URL: mongodb://mongo:27017/?replicaSet=rs0
+      JWT_SECRET: ${JWT_SECRET:-mudar-este-segredo}
+      MARCACOES_URL: http://marcacoes-service:3003
+      RABBITMQ_URLS: amqp://oficina:oficina@rabbitmq:5672
+
+  # Um servidor MongoDB com uma base de dados separada para cada serviço.
+  # É um replica set de um só nó, porque as transações do oficina-service precisam de um.
+  mongo:
+    image: mongo:8
+    hostname: mongo
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    restart: unless-stopped
+    volumes: [mongo-dados:/data/db]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U oficina"]
-      interval: 10s
-      retries: 5
-    networks: [backend]
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - try { rs.status().ok } catch (e) { rs.initiate({ _id:"rs0", members:[{ _id:0, host:"mongo:27017" }] }).ok }
+      interval: 5s
+      timeout: 10s
+      retries: 10
 
   rabbitmq:
     image: rabbitmq:4-management-alpine
+    hostname: rabbitmq
+    restart: unless-stopped
     ports: ["15672:15672"]
+    environment:
+      RABBITMQ_DEFAULT_USER: oficina
+      RABBITMQ_DEFAULT_PASS: oficina
+    volumes: [rabbitmq-dados:/var/lib/rabbitmq]
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
-      retries: 5
-    networks: [backend]
-
-networks:
-  backend:
+      timeout: 10s
+      retries: 10
 
 volumes:
-  mongo-auth-data:
-  mongo-motas-data:
-  mongo-marcacoes-data:
-  mongo-notificacoes-data:
-  postgres-oficina-data:
+  mongo-dados:
+  rabbitmq-dados:

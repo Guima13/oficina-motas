@@ -1,12 +1,238 @@
 openapi: 3.0.3
 info:
   title: auth-service
-  version: 0.1.0
+  version: 1.0.0
   description: Registo, login (JWT) e gestão de utilizadores (cliente, mecânico, admin)
+servers:
+  - url: /api/auth
+security:
+  - bearerAuth: []
 paths:
+  /registo:
+    post:
+      summary: Criar conta de cliente
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Registo" }
+      responses:
+        "201":
+          description: Criado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Utilizador" }
+        "422": { $ref: "#/components/responses/Erro422" }
+        "409": { $ref: "#/components/responses/Erro409" }
+  /login:
+    post:
+      summary: Entrar e receber o token JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Login" }
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Sessao" }
+        "401": { $ref: "#/components/responses/Erro401" }
+  /perfil:
+    get:
+      summary: Ver o próprio perfil
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Utilizador" }
+        "401": { $ref: "#/components/responses/Erro401" }
+        "404": { $ref: "#/components/responses/Erro404" }
+    patch:
+      summary: Editar o próprio perfil
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PerfilEditar" }
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Utilizador" }
+        "422": { $ref: "#/components/responses/Erro422" }
+        "401": { $ref: "#/components/responses/Erro401" }
+        "409": { $ref: "#/components/responses/Erro409" }
+  /utilizadores:
+    get:
+      summary: Listar utilizadores (admin)
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Utilizador" } }
+        "401": { $ref: "#/components/responses/Erro401" }
+        "403": { $ref: "#/components/responses/Erro403" }
+    post:
+      summary: Criar utilizador com qualquer papel (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UtilizadorCriar" }
+      responses:
+        "201":
+          description: Criado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Utilizador" }
+        "422": { $ref: "#/components/responses/Erro422" }
+        "401": { $ref: "#/components/responses/Erro401" }
+        "403": { $ref: "#/components/responses/Erro403" }
+        "409": { $ref: "#/components/responses/Erro409" }
+  /utilizadores/{id}:
+    get:
+      summary: Ver utilizador (admin)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, example: "6750a1b2c3d4e5f607182930" }
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Utilizador" }
+        "401": { $ref: "#/components/responses/Erro401" }
+        "403": { $ref: "#/components/responses/Erro403" }
+        "404": { $ref: "#/components/responses/Erro404" }
+    patch:
+      summary: Editar utilizador ou papel (admin)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, example: "6750a1b2c3d4e5f607182930" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UtilizadorEditar" }
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Utilizador" }
+        "422": { $ref: "#/components/responses/Erro422" }
+        "401": { $ref: "#/components/responses/Erro401" }
+        "403": { $ref: "#/components/responses/Erro403" }
+        "404": { $ref: "#/components/responses/Erro404" }
+        "409": { $ref: "#/components/responses/Erro409" }
+    delete:
+      summary: Eliminar utilizador (admin)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, example: "6750a1b2c3d4e5f607182930" }
+      responses:
+        "204": { description: Eliminado }
+        "401": { $ref: "#/components/responses/Erro401" }
+        "403": { $ref: "#/components/responses/Erro403" }
+        "404": { $ref: "#/components/responses/Erro404" }
   /health:
     get:
-      summary: Estado do serviço
+      summary: Estado do serviço e da base de dados
+      security: []
       responses:
-        "200": { description: Serviço disponível }
+        "200": { description: Disponível }
         "503": { description: Base de dados indisponível }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  responses:
+    Erro422:
+      description: Dados inválidos
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }
+    Erro401:
+      description: Token em falta ou inválido
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }
+    Erro403:
+      description: Sem permissão
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }
+    Erro404:
+      description: Não encontrado
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }
+    Erro409:
+      description: Conflito com o estado atual ou valor repetido
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }
+    Erro503:
+      description: Dependência indisponível
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }
+  schemas:
+    Registo:
+      type: object
+      required: [nome, email, password]
+      properties:
+        nome: { type: string, example: "Ana Silva" }
+        email: { type: string, example: "ana@exemplo.pt" }
+        password: { type: string, minLength: 8, example: "segredo123" }
+    Login:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, example: "admin@oficina.pt" }
+        password: { type: string, example: "admin1234" }
+    PerfilEditar:
+      type: object
+      properties:
+        nome: { type: string }
+        email: { type: string }
+        password: { type: string, minLength: 8 }
+    UtilizadorCriar:
+      type: object
+      required: [nome, email, password, papel]
+      properties:
+        nome: { type: string, example: "Rui Costa" }
+        email: { type: string, example: "rui@oficina.pt" }
+        password: { type: string, minLength: 8, example: "mecanico123" }
+        papel: { type: string, enum: [cliente, mecanico, admin] }
+    UtilizadorEditar:
+      type: object
+      properties:
+        nome: { type: string }
+        email: { type: string }
+        password: { type: string, minLength: 8 }
+        papel: { type: string, enum: [cliente, mecanico, admin] }
+    Utilizador:
+      type: object
+      properties:
+        id: { type: string }
+        nome: { type: string }
+        email: { type: string }
+        papel: { type: string, enum: [cliente, mecanico, admin] }
+        criadoEm: { type: string, format: date-time, example: "2026-12-28T10:00:00Z" }
+        atualizadoEm: { type: string, format: date-time, example: "2026-12-28T10:00:00Z" }
+    Sessao:
+      type: object
+      properties:
+        access_token: { type: string }
+        token_type: { type: string, example: Bearer }
+        expires_in: { type: integer, example: 7200 }
+    Erro:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }

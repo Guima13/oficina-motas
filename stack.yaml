@@ -1,0 +1,165 @@
+# Oficina de Motas — Docker Swarm, sem pontos únicos de falha
+#   docker compose -f stack.yaml build
+#   docker swarm init
+#   docker stack deploy -c stack.yaml oficina
+#
+# dnsrr: o nome do serviço devolve os endereços de todas as réplicas. Assim o gateway pode
+# tentar outra réplica quando uma falha, e cada nó do MongoDB e do RabbitMQ é contactado diretamente.
+x-rabbit: &rabbit amqp://oficina:oficina@rabbitmq1:5672,amqp://oficina:oficina@rabbitmq2:5672,amqp://oficina:oficina@rabbitmq3:5672
+
+x-deploy-servico: &deploy-servico
+  replicas: 2
+  endpoint_mode: dnsrr
+  restart_policy: { condition: any, delay: 3s }
+  update_config: { order: start-first, parallelism: 1, delay: 5s, failure_action: rollback }
+
+x-deploy-no: &deploy-no
+  replicas: 1
+  endpoint_mode: dnsrr
+  restart_policy: { condition: any, delay: 3s }
+
+services:
+  gateway:
+    image: oficina-motas/gateway:1.0
+    build: ./gateway
+    ports: ["8080:80"]
+    networks: [backend]
+    deploy:
+      replicas: 2
+      restart_policy: { condition: any, delay: 3s }
+      update_config: { order: start-first, parallelism: 1, failure_action: rollback }
+
+  auth-service:
+    image: oficina-motas/auth-service:1.0
+    build: ./services/auth-service
+    networks: [backend]
+    deploy: *deploy-servico
+    environment:
+      MONGO_URL: mongodb://mongo1:27017,mongo2:27017,mongo3:27017/auth?replicaSet=rs0&w=majority
+      JWT_SECRET: ${JWT_SECRET:-mudar-este-segredo}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@oficina.pt}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin1234}
+
+  motas-service:
+    image: oficina-motas/motas-service:1.0
+    build: ./services/motas-service
+    networks: [backend]
+    deploy: *deploy-servico
+    environment:
+      MONGO_URL: mongodb://mongo1:27017,mongo2:27017,mongo3:27017/motas?replicaSet=rs0&w=majority
+      JWT_SECRET: ${JWT_SECRET:-mudar-este-segredo}
+      MARCACOES_URL: http://marcacoes-service:3003
+      OFICINA_URL: http://oficina-service:3004
+
+  marcacoes-service:
+    image: oficina-motas/marcacoes-service:1.0
+    build: ./services/marcacoes-service
+    networks: [backend]
+    deploy: *deploy-servico
+    environment:
+      MONGO_URL: mongodb://mongo1:27017,mongo2:27017,mongo3:27017/marcacoes?replicaSet=rs0&w=majority
+      JWT_SECRET: ${JWT_SECRET:-mudar-este-segredo}
+      MOTAS_URL: http://motas-service:3002
+      RABBITMQ_URLS: *rabbit
+
+  notificacoes-service:
+    image: oficina-motas/notificacoes-service:1.0
+    build: ./services/notificacoes-service
+    networks: [backend]
+    deploy: *deploy-servico
+    environment:
+      MONGO_URL: mongodb://mongo1:27017,mongo2:27017,mongo3:27017/notificacoes?replicaSet=rs0&w=majority
+      JWT_SECRET: ${JWT_SECRET:-mudar-este-segredo}
+      RABBITMQ_URLS: *rabbit
+
+  oficina-service:
+    image: oficina-motas/oficina-service:1.0
+    build: ./services/oficina-service
+    networks: [backend]
+    deploy: *deploy-servico
+    environment:
+      MONGO_URL: mongodb://mongo1:27017,mongo2:27017,mongo3:27017/?replicaSet=rs0&w=majority
+      JWT_SECRET: ${JWT_SECRET:-mudar-este-segredo}
+      MARCACOES_URL: http://marcacoes-service:3003
+      RABBITMQ_URLS: *rabbit
+
+  # ---------- MongoDB: replica set com 3 nós e uma base de dados por serviço ----------
+  mongo1:
+    image: mongo:8
+    hostname: mongo1
+    command: &mongo-comando ["mongod", "--replSet", "rs0", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    volumes: [mongo1-dados:/data/db]
+    networks: [backend]
+    deploy: *deploy-no
+    # Na primeira vez cria o replica set; depois só confirma que o nó faz parte dele
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - >-
+          try { rs.status().ok } catch (e) { rs.initiate({ _id: "rs0", members: [
+          { _id: 0, host: "mongo1:27017" }, { _id: 1, host: "mongo2:27017" }, { _id: 2, host: "mongo3:27017" }] }).ok }
+      interval: 10s
+      timeout: 10s
+      start_period: 90s
+      retries: 6
+
+  mongo2:
+    image: mongo:8
+    hostname: mongo2
+    command: *mongo-comando
+    volumes: [mongo2-dados:/data/db]
+    networks: [backend]
+    deploy: *deploy-no
+
+  mongo3:
+    image: mongo:8
+    hostname: mongo3
+    command: *mongo-comando
+    volumes: [mongo3-dados:/data/db]
+    networks: [backend]
+    deploy: *deploy-no
+
+  # ---------- RabbitMQ: cluster com 3 nós e filas quorum ----------
+  rabbitmq1:
+    image: oficina-motas/rabbitmq:1.0
+    build: ./infra/rabbitmq
+    hostname: rabbitmq1
+    environment:
+      RABBITMQ_NODENAME: rabbit@rabbitmq1
+    volumes: [rabbitmq1-dados:/var/lib/rabbitmq]
+    networks: [backend]
+    deploy: *deploy-no
+
+  rabbitmq2:
+    image: oficina-motas/rabbitmq:1.0
+    hostname: rabbitmq2
+    environment:
+      RABBITMQ_NODENAME: rabbit@rabbitmq2
+    volumes: [rabbitmq2-dados:/var/lib/rabbitmq]
+    networks: [backend]
+    deploy: *deploy-no
+
+  rabbitmq3:
+    image: oficina-motas/rabbitmq:1.0
+    hostname: rabbitmq3
+    environment:
+      RABBITMQ_NODENAME: rabbit@rabbitmq3
+    volumes: [rabbitmq3-dados:/var/lib/rabbitmq]
+    networks: [backend]
+    deploy: *deploy-no
+
+networks:
+  backend:
+    driver: overlay
+    attachable: true
+
+volumes:
+  mongo1-dados:
+  mongo2-dados:
+  mongo3-dados:
+  rabbitmq1-dados:
+  rabbitmq2-dados:
+  rabbitmq3-dados:

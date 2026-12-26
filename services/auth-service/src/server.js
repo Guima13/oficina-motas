@@ -1,22 +1,17 @@
-// auth-service — Registo, login (JWT) e gestão de utilizadores (cliente, mecânico, admin)
-import express from "express";
 import mongoose from "mongoose";
-import pinoHttp from "pino-http";
+import { app } from "./app.js";
+import { ligarBaseDados } from "./db.js";
 import { logger } from "./logger.js";
-import routes from "./routes/index.js";
-
-const app = express();
-app.use(express.json());
-app.use(pinoHttp({ logger }));
-
-// Health check usado pelo Docker, pelo NGINX e pelo Swarm
-app.get("/health", (req, res) => {
-  const db = mongoose.connection.readyState === 1 ? "up" : "down";
-  res.status(db === "up" ? 200 : 503).json({ servico: "auth-service", estado: db === "up" ? "ok" : "degradado", db });
-});
-
-app.use("/", routes);
+import { criarAdminInicial } from "./services/utilizadores.service.js";
 
 const port = process.env.PORT || 3001;
-await mongoose.connect(process.env.MONGO_URL);
-app.listen(port, "0.0.0.0", () => logger.info(`auth-service a escutar na porta ${port}`));
+const server = app.listen(port, "0.0.0.0", () => logger.info(`auth-service a escutar na porta ${port}`));
+ligarBaseDados(criarAdminInicial);
+
+// O Swarm envia SIGTERM ao parar uma réplica: acaba os pedidos em curso antes de sair
+process.on("SIGTERM", () => {
+  server.close(async () => {
+    await mongoose.disconnect();
+    process.exit(0);
+  });
+});

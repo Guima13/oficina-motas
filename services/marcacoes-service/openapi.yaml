@@ -1,12 +1,204 @@
 openapi: 3.0.3
 info:
   title: marcacoes-service
-  version: 0.1.0
-  description: Marcações de revisões e reparações; publica eventos no RabbitMQ
+  version: 1.0.0
+  description: Marcações de revisões e reparações. Publica eventos no RabbitMQ.
+servers:
+  - url: /api/marcacoes
+security:
+  - bearerAuth: []
 paths:
+  /:
+    get:
+      summary: Listar marcações (o cliente vê só as suas)
+      parameters:
+        - { name: motaId, in: query, required: false, schema: { type: string } }
+        - { name: estado, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Marcacao" } }
+        "401": { $ref: "#/components/responses/Erro401" }
+    post:
+      summary: Criar marcação
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MarcacaoDados" }
+      responses:
+        "201":
+          description: Criado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Marcacao" }
+        "422": { $ref: "#/components/responses/Erro422" }
+        "401": { $ref: "#/components/responses/Erro401" }
+        "403": { $ref: "#/components/responses/Erro403" }
+        "409": { $ref: "#/components/responses/Erro409" }
+        "503": { $ref: "#/components/responses/Erro503" }
+  /disponibilidade:
+    get:
+      summary: Horas livres de um dia
+      parameters:
+        - { name: dia, in: query, required: true, schema: { type: string }, example: "2027-01-20" }
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Disponibilidade" }
+        "422": { $ref: "#/components/responses/Erro422" }
+        "401": { $ref: "#/components/responses/Erro401" }
+  /{id}:
+    get:
+      summary: Ver marcação
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, example: "6750a1b2c3d4e5f607182930" }
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Marcacao" }
+        "401": { $ref: "#/components/responses/Erro401" }
+        "403": { $ref: "#/components/responses/Erro403" }
+        "404": { $ref: "#/components/responses/Erro404" }
+    put:
+      summary: Substituir os dados de uma marcação pendente
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, example: "6750a1b2c3d4e5f607182930" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MarcacaoEditar" }
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Marcacao" }
+        "422": { $ref: "#/components/responses/Erro422" }
+        "401": { $ref: "#/components/responses/Erro401" }
+        "403": { $ref: "#/components/responses/Erro403" }
+        "404": { $ref: "#/components/responses/Erro404" }
+        "409": { $ref: "#/components/responses/Erro409" }
+    delete:
+      summary: Eliminar marcação pendente ou cancelada
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, example: "6750a1b2c3d4e5f607182930" }
+      responses:
+        "204": { description: Eliminado }
+        "401": { $ref: "#/components/responses/Erro401" }
+        "403": { $ref: "#/components/responses/Erro403" }
+        "404": { $ref: "#/components/responses/Erro404" }
+        "409": { $ref: "#/components/responses/Erro409" }
+    patch:
+      summary: Mudar o estado (o cliente só pode cancelar)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, example: "6750a1b2c3d4e5f607182930" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EstadoDados" }
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Marcacao" }
+        "422": { $ref: "#/components/responses/Erro422" }
+        "401": { $ref: "#/components/responses/Erro401" }
+        "403": { $ref: "#/components/responses/Erro403" }
+        "404": { $ref: "#/components/responses/Erro404" }
+        "409": { $ref: "#/components/responses/Erro409" }
   /health:
     get:
-      summary: Estado do serviço
+      summary: Estado do serviço e da base de dados
+      security: []
       responses:
-        "200": { description: Serviço disponível }
+        "200": { description: Disponível }
         "503": { description: Base de dados indisponível }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  responses:
+    Erro422:
+      description: Dados inválidos
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }
+    Erro401:
+      description: Token em falta ou inválido
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }
+    Erro403:
+      description: Sem permissão
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }
+    Erro404:
+      description: Não encontrado
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }
+    Erro409:
+      description: Conflito com o estado atual ou valor repetido
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }
+    Erro503:
+      description: Dependência indisponível
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }
+  schemas:
+    MarcacaoDados:
+      type: object
+      required: [motaId, tipo, data]
+      properties:
+        motaId: { type: string, example: "6750a1b2c3d4e5f607182930" }
+        tipo: { type: string, enum: [REVISAO, REPARACAO] }
+        data: { type: string, format: date-time, example: "2027-01-20T10:00:00Z" }
+        descricao: { type: string, example: "Revisão dos 12 000 km" }
+    MarcacaoEditar:
+      type: object
+      required: [tipo, data]
+      properties:
+        tipo: { type: string, enum: [REVISAO, REPARACAO] }
+        data: { type: string, format: date-time, example: "2027-01-20T11:00:00Z" }
+        descricao: { type: string }
+    EstadoDados:
+      type: object
+      required: [estado]
+      properties:
+        estado: { type: string, enum: [PENDENTE, CONFIRMADA, EM_CURSO, CONCLUIDA, CANCELADA] }
+        trabalhoRealizado: { type: string, description: Obrigatório quando passa a CONCLUIDA }
+    Disponibilidade:
+      type: object
+      properties:
+        dia: { type: string, example: "2027-01-20" }
+        horas: { type: array, items: { type: string, format: date-time } }
+    Marcacao:
+      type: object
+      properties:
+        id: { type: string }
+        clienteId: { type: string }
+        motaId: { type: string }
+        tipo: { type: string, enum: [REVISAO, REPARACAO] }
+        data: { type: string, format: date-time, example: "2027-01-20T10:00:00Z" }
+        descricao: { type: string }
+        estado: { type: string, enum: [PENDENTE, CONFIRMADA, EM_CURSO, CONCLUIDA, CANCELADA] }
+        trabalhoRealizado: { type: string }
+        mecanicoId: { type: string }
+    Erro:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
